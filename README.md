@@ -1,87 +1,52 @@
-# CJ to eBay Family Automation
+# CJ to eBay Automation Console
 
-Private TypeScript/Expo automation console for moving CJ Dropshipping products into eBay listing drafts, pricing them safely, and recommending listing optimizations from real marketplace signals.
+I sell online, and the slow part was never finding products. It was moving them: search a supplier, check freight, work out a price that does not lose money, then rebuild the same listing by hand for eBay, Facebook, and TikTok, each with its own template. I built this console to do that moving for me.
 
-## Why There Is Still a Server
+It takes CJ Dropshipping products, turns them into eBay listing drafts, prices them with shipping and fees included, and then watches how the listings perform so I know what to fix instead of guessing.
 
-The browser should never receive eBay client secrets, refresh tokens, CJ tokens, or webhook credentials. This project keeps those in `.env` and exposes only safe status flags and automation actions through the TypeScript server.
+## Why there is a server
 
-After a web export, the same TypeScript server can serve the frontend and API from one URL.
+The browser should never see eBay client secrets, refresh tokens, or CJ credentials. Those stay in a local `.env` on the TypeScript server. The app only gets safe status flags and automation actions. That rule shaped the whole design.
 
-## Commands
+## What it does
 
-Install:
+- Searches CJ products and checks freight and warehouses through their API
+- Connects to eBay with OAuth and builds listing drafts from supplier data
+- Pricing that keeps me above break-even after shipping and fees
+- An optimizer that reads real signals — views, clicks, CTR, sales, CJ stock and cost changes, competitor prices — and recommends a specific fix. Low views means rewrite the title. Views with no clicks means the first image is the problem. No sales after 30 days means refresh the whole listing.
+- Exports in the formats the marketplaces accept. The `csv/` folder holds the real bulk-upload templates from eBay, Facebook Marketplace, and TikTok Seller Center, plus exports I generated from them.
+
+## Stack
+
+TypeScript, Expo and React Native for the client, a TypeScript server for the marketplace APIs. After a web export, the same server serves the front end and the API from one URL.
+
+## Running it
+
+Copy `.env.example` to `.env` and fill in your own eBay and CJ credentials. Never commit that file.
 
 ```bash
 npm install
+npm run api     # API/server
+npm run web     # development UI
+npm run phone   # Expo Go on your phone
 ```
 
-Development UI:
-
-```bash
-npm run web
-```
-
-Expo Go on phone:
-
-```bash
-npm run phone
-```
-
-API/server:
-
-```bash
-npm run api
-```
-
-One URL production-style run:
+Production-style, one URL:
 
 ```bash
 npm run build:web
 npm run start
+# then open http://localhost:8787
 ```
 
-Then open:
+## API routes
 
-```text
-http://localhost:8787
-```
+- `GET /api/health`, `GET /api/settings/status`, `GET /api/integrations/health`
+- `GET /api/ebay/oauth/start`, `POST /api/ebay/market-research`
+- `GET /api/cj/categories`, `GET /api/cj/warehouses`, `POST /api/cj/search`, `POST /api/cj/freight`
+- `POST /api/drafts/build`, `POST /api/optimizer/recommend`
+- `GET /api/rules`, `GET /api/logs`
 
-## Current API Routes
+## Status
 
-- `GET /api/health`
-- `GET /api/settings/status`
-- `GET /api/integrations/health`
-- `GET /api/ebay/oauth/start`
-- `GET /api/cj/categories`
-- `GET /api/cj/warehouses`
-- `POST /api/cj/search`
-- `POST /api/cj/freight`
-- `POST /api/ebay/market-research`
-- `POST /api/drafts/build`
-- `POST /api/optimizer/recommend`
-- `GET /api/rules`
-- `GET /api/logs`
-
-## Environment
-
-Copy `.env.example` to `.env`, then fill eBay and CJ credentials. The Settings screen reads only safe true/false status from the server.
-
-## Strategy
-
-The optimizer does not blindly “end after X days.” It evaluates listing age together with views, clicks, CTR, sales, CJ stock, CJ cost changes, and competitor price movement.
-
-Examples:
-
-- Low views after several days: rewrite title, fill item specifics, validate category.
-- Views with low clicks: change first image and title hook.
-- Clicks with no sales: improve description, trust details, and test price above break-even.
-- No sales after 30 days: full creative refresh.
-- Poor exposure after 45 days: research again, change angle/category, or end.
-- Fast early sales: raise price carefully and monitor conversion.
-
-## Current Real-Data Status
-
-- CJ credentials are read from `.env` and category/warehouse API calls work.
-- eBay credentials are read from `.env`; refresh-token auth is used before stale access tokens.
-- The optimizer scans eBay Inventory API listings first, then requests eBay Analytics traffic for listing IDs. If no REST Inventory listings exist yet, it returns a clear warning instead of asking you to type fake data.
+I built this for my own selling in June 2026 and used it against live CJ and eBay data. It is a working tool, not a polished product for other sellers. The code landed in a few large commits because I built it locally first. If I pick it back up, splitting the main screen into smaller components is first on my list.
